@@ -1,0 +1,188 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cinzel", Georgia, "Times New Roman", serif;
+  --font-editorial: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --color-parchment: #f6efe2;
+  --color-parchment-deep: #ece1cb;
+  --color-ivory: #fbf7ef;
+  --color-temple-dark: #1a0f0a;
+  --color-temple-ink: #2c1810;
+  --color-maroon: #4e140c;
+  --color-kasavu: #c8963e;
+  --color-kasavu-light: #e7c673;
+  --color-kasavu-dark: #8e671c;
+  --color-saffron: #f59e0b;
+  --color-crimson: #dc2626;
+  --color-peacock: #0d9488;
+  --color-royal: #7c3aed;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #f6efe2;
+    color: #2c1810;
+    font-family: var(--font-sans);
+    overflow-x: clip;
+    max-width: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+}
+
+/* Seamless blending of logo onto warm cream parchment (#f6efe2)
+   with mix-blend-mode: multiply and soft radial + edge CSS feathering */
+.varnora-logo-blend {
+  mix-blend-mode: multiply;
+  filter: brightness(1.032) contrast(1.04);
+  -webkit-mask-image:
+    radial-gradient(ellipse 64% 68% at 50% 50%, #000 72%, rgba(0, 0, 0, 0.85) 86%, transparent 100%),
+    linear-gradient(to right, transparent 0%, #000 5.5%, #000 94.5%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 4.5%, #000 95.5%, transparent 100%);
+  -webkit-mask-composite: source-in, source-in;
+  mask-image:
+    radial-gradient(ellipse 64% 68% at 50% 50%, #000 72%, rgba(0, 0, 0, 0.85) 86%, transparent 100%),
+    linear-gradient(to right, transparent 0%, #000 5.5%, #000 94.5%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 4.5%, #000 95.5%, transparent 100%);
+  mask-composite: intersect, intersect;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Authentic Kerala Kasavu woven gold top/section trim */
+.kasavu-border-strip {
+  height: 7px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(122, 26, 16, 0.25) 0px,
+      rgba(122, 26, 16, 0.25) 3px,
+      transparent 3px,
+      transparent 9px
+    ),
+    linear-gradient(
+      180deg,
+      #7c1d13 0%,
+      #7c1d13 18%,
+      #e5c368 18%,
+      #c8963e 52%,
+      #f0d484 78%,
+      #7c1d13 78%,
+      #7c1d13 100%
+    );
+}
+
+/* Subtle Kasavu hairline border for festival panels and cards */
+.kasavu-card {
+  background: linear-gradient(160deg, rgba(252, 248, 240, 0.95) 0%, rgba(246, 239, 226, 0.9) 100%);
+  border: 1px solid rgba(200, 150, 62, 0.36);
+  box-shadow:
+    0 1px 0 rgba(255, 252, 244, 0.92) inset,
+    0 12px 30px -16px rgba(44, 24, 16, 0.16);
+}
+
+/* Tactile parchment weave overlay */
+.parchment-grain {
+  background-image: radial-gradient(rgba(120, 74, 24, 0.045) 0.75px, transparent 0.75px);
+  background-size: 18px 18px;
+}
+
+/* GPU-accelerated ambient rotations & drifting petals */
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes spinSlowReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes shimmerGold {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes petalDrift {
+  0% {
+    transform: translate3d(0, -10%, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(26px, 420px, 0) rotate(165deg);
+    opacity: 0.65;
+  }
+  88% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate3d(-18px, 860px, 0) rotate(330deg);
+    opacity: 0;
+  }
+}
+
+.animate-spin-slow {
+  animation: spinSlow 95s linear infinite;
+  will-change: transform;
+}
+
+.animate-spin-slow-reverse {
+  animation: spinSlowReverse 120s linear infinite;
+  will-change: transform;
+}
+
+.animate-shimmer-gold {
+  animation: shimmerGold 3.4s ease-in-out infinite;
+}
+
+.ambient-petal {
+  animation-name: petalDrift;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin-slow,
+  .animate-spin-slow-reverse,
+  .animate-shimmer-gold,
+  .ambient-petal {
+    animation: none;
+  }
+}
