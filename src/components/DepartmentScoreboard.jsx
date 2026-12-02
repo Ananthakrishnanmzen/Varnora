@@ -169,8 +169,8 @@ export default function DepartmentScoreboard({
               })}
             </div>
 
-            <div className="flex items-center gap-2">
-              {isAdmin && (
+            {isAdmin && (
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 <button
                   type="button"
                   onClick={onAddResult}
@@ -179,17 +179,17 @@ export default function DepartmentScoreboard({
                   <PlusCircle className="h-3.5 w-3.5" />
                   <span>Add Result</span>
                 </button>
-              )}
 
-              <button
-                type="button"
-                onClick={onDownloadExcel}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#c8963e]/55 bg-[#fbf7ef]/90 px-4 py-2 text-xs font-semibold text-[#4e140c] hover:bg-[#4e140c] hover:text-[#fbf5e8] transition-colors cursor-pointer"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>Download Results (.xlsx)</span>
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={onDownloadExcel}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#c8963e]/55 bg-[#fbf7ef]/90 px-4 py-2 text-xs font-semibold text-[#4e140c] hover:bg-[#4e140c] hover:text-[#fbf5e8] transition-colors cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Download Results (.xlsx)</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
 

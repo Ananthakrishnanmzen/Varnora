@@ -185,8 +185,8 @@ export default function LiveResultsSection({
               event{groupedByEvent.length === 1 ? '' : 's'}
             </p>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {isAdmin && (
+            {isAdmin && (
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => onAddResult?.(null)}
@@ -195,17 +195,17 @@ export default function LiveResultsSection({
                   <PlusCircle className="h-3.5 w-3.5 text-[#e7c673]" />
                   <span>Add Result</span>
                 </button>
-              )}
 
-              <button
-                type="button"
-                onClick={onDownloadExcel}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#0d9488]/45 bg-[#0d9488]/10 px-4 py-1.5 text-xs font-semibold text-[#0f5c55] hover:bg-[#0d9488] hover:text-[#fbf7ef] transition-colors cursor-pointer"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>Download Results (.xlsx)</span>
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={onDownloadExcel}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#0d9488]/45 bg-[#0d9488]/10 px-4 py-1.5 text-xs font-semibold text-[#0f5c55] hover:bg-[#0d9488] hover:text-[#fbf7ef] transition-colors cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Download Results (.xlsx)</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
 

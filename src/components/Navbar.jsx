@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { RotateCcw, Menu, X, LogIn, LogOut, ShieldCheck } from 'lucide-react'
+import { Menu, X, LogIn, LogOut, ShieldCheck } from 'lucide-react'
 
 const NAV_LINKS = [
   { label: 'Overview', href: '#hero' },
@@ -10,7 +10,6 @@ const NAV_LINKS = [
 ]
 
 export default function Navbar({
-  onReplayIntro,
   isAdmin,
   onOpenLogin,
   onLogout,
@@ -85,19 +84,8 @@ export default function Navbar({
             )}
           </nav>
 
-          {/* Right Controls: Replay Intro + Top-Right Login/Logout + Mobile Drawer */}
+          {/* Right Controls: Top-Right Login/Logout + Mobile Drawer */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={onReplayIntro}
-              title="Replay Intro Animation"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#c8963e]/55 bg-[#fbf7ef]/88 px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold tracking-wide text-[#4e140c] shadow-xs transition-all duration-200 hover:border-[#a57420] hover:bg-[#2c1810] hover:text-[#f5d278] active:scale-[0.98] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c8963e]"
-            >
-              <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">Replay Intro</span>
-              <span className="sm:hidden">Replay</span>
-            </button>
-
             {isAdmin ? (
               <button
                 type="button"

@@ -5,7 +5,6 @@ import {
   Trophy,
   CalendarDays,
   MapPin,
-  Download,
   Building2,
 } from 'lucide-react'
 import { COLLEGE_INFO, COMPETITIVE_EVENTS, DEPARTMENTS } from '../data/festivalData'
@@ -15,7 +14,6 @@ import AmbientPetals from './AmbientPetals'
 export default function HeroSection({
   publishedCount = 0,
   leadingDepartment = null,
-  onDownloadExcel,
 }) {
   const stats = [
     {
@@ -220,15 +218,6 @@ export default function HeroSection({
               <span>Live Happenings &amp; Schedule</span>
               <ArrowRight className="h-4 w-4 text-[#9e701e] transition-transform duration-300 group-hover:translate-x-1" />
             </a>
-
-            <button
-              type="button"
-              onClick={onDownloadExcel}
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-[#0d9488]/45 bg-[#0d9488]/10 px-5 py-3.5 text-sm font-semibold tracking-wide text-[#0f5c55] transition-all duration-300 hover:bg-[#0d9488] hover:text-[#fbf7ef] hover:-translate-y-0.5 cursor-pointer"
-            >
-              <Download className="h-4 w-4" aria-hidden="true" />
-              <span>Results (.xlsx)</span>
-            </button>
           </motion.div>
         </div>
 

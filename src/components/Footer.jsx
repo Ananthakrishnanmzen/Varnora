@@ -1,6 +1,5 @@
 import React from 'react'
 import {
-  RotateCcw,
   MapPin,
   CalendarDays,
   Download,
@@ -12,7 +11,6 @@ import { COLLEGE_INFO } from '../data/festivalData'
 import { PookkalamMandala } from './KeralaMotifs'
 
 export default function Footer({
-  onReplayIntro,
   onDownloadExcel,
   isAdmin,
   onOpenLogin,
@@ -74,25 +72,18 @@ export default function Footer({
               </p>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={onReplayIntro}
-                className="inline-flex items-center gap-2 rounded-full border border-[#e7c673]/45 bg-[#f6efe2]/8 px-4 py-2 text-xs font-semibold tracking-wide text-[#f2d687] transition-all hover:bg-[#e7c673]/20 hover:border-[#e7c673]/75 cursor-pointer"
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Replay Intro</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onDownloadExcel}
-                className="inline-flex items-center gap-2 rounded-full border border-[#2dd4bf]/35 bg-[#0d9488]/18 px-4 py-2 text-xs font-semibold tracking-wide text-[#99f6e4] transition-all hover:bg-[#0d9488]/35 cursor-pointer"
-              >
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Export Excel</span>
-              </button>
-            </div>
+            {isAdmin && (
+              <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={onDownloadExcel}
+                  className="inline-flex items-center gap-2 rounded-full border border-[#2dd4bf]/35 bg-[#0d9488]/18 px-4 py-2 text-xs font-semibold tracking-wide text-[#99f6e4] transition-all hover:bg-[#0d9488]/35 cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Export Excel (.xlsx)</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Quick Links */}

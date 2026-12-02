@@ -21,7 +21,6 @@ const ADMIN_SESSION_KEY = 'varnora_2026_admin_email'
 export default function App() {
   // Locked opening sequence: IntroSplash -> Home Page
   const [showIntro, setShowIntro] = useState(true)
-  const [introRunId, setIntroRunId] = useState(1)
 
   // Admin auth state
   const [adminEmail, setAdminEmail] = useState(() => {
@@ -64,12 +63,6 @@ export default function App() {
 
   const handleIntroComplete = useCallback(() => {
     setShowIntro(false)
-  }, [])
-
-  const handleReplayIntro = useCallback(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' })
-    setIntroRunId((n) => n + 1)
-    setShowIntro(true)
   }, [])
 
   const handleAdminLoginSuccess = useCallback(
@@ -158,7 +151,7 @@ export default function App() {
       <AnimatePresence mode="sync">
         {showIntro && (
           <IntroSplash
-            key={`varnora-intro-${introRunId}`}
+            key="varnora-intro"
             onComplete={handleIntroComplete}
           />
         )}
@@ -167,7 +160,6 @@ export default function App() {
       {/* Main Home Page rendered underneath so Stage 5 reveal is instant & 60fps */}
       <div aria-hidden={showIntro} className="relative z-0 flex min-h-screen flex-col">
         <Navbar
-          onReplayIntro={handleReplayIntro}
           isAdmin={isAdmin}
           onOpenLogin={() => setLoginModalOpen(true)}
           onLogout={handleAdminLogout}
@@ -177,7 +169,6 @@ export default function App() {
           <HeroSection
             publishedCount={results.length}
             leadingDepartment={leadingDepartment}
-            onDownloadExcel={handleDownloadExcel}
           />
 
           <AdminToolbar
@@ -237,7 +228,6 @@ export default function App() {
         </main>
 
         <Footer
-          onReplayIntro={handleReplayIntro}
           onDownloadExcel={handleDownloadExcel}
           isAdmin={isAdmin}
           onOpenLogin={() => setLoginModalOpen(true)}
