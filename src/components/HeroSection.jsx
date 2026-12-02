@@ -5,9 +5,8 @@ import {
   Trophy,
   CalendarDays,
   MapPin,
-  Building2,
 } from 'lucide-react'
-import { COLLEGE_INFO, COMPETITIVE_EVENTS, DEPARTMENTS } from '../data/festivalData'
+import { COMPETITIVE_EVENTS, DEPARTMENTS } from '../data/festivalData'
 import { PookkalamMandala, KasavuCorner } from './KeralaMotifs'
 import AmbientPetals from './AmbientPetals'
 
@@ -101,36 +100,23 @@ export default function HeroSection({
       {/* Main Content — no intermediate z-index wrapper so logo multiply blends seamlessly into #f6efe2 */}
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="relative mx-auto flex max-w-4xl flex-col items-center text-center">
-          {/* College Identity & Accreditations Banner */}
+          {/* College Header Logo (Transparent PNG) */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            className="flex flex-col items-center"
+            className="w-full flex justify-center"
           >
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#c8963e]/50 bg-[#fbf7ef]/88 px-4 py-1.5 shadow-xs backdrop-blur-sm">
-              <Building2 className="h-3.5 w-3.5 shrink-0 text-[#9a6b1d]" aria-hidden="true" />
-              <span className="font-display text-[10px] sm:text-xs font-bold tracking-[0.16em] uppercase text-[#2c1810]">
-                {COLLEGE_INFO.collegeName}
-              </span>
-            </div>
-
-            <div className="mt-2.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[11px] sm:text-xs font-medium text-[#6c4427]">
-              {COLLEGE_INFO.accreditations.map((item, idx) => (
-                <React.Fragment key={item}>
-                  <span>{item}</span>
-                  {idx < COLLEGE_INFO.accreditations.length - 1 && (
-                    <span className="text-[#c8963e]" aria-hidden="true">
-                      •
-                    </span>
-                  )}
-                </React.Fragment>
-              ))}
-            </div>
+            <img
+              src="/santhigrilogo.png"
+              alt="Santhigiri College of Computer Sciences"
+              className="w-[92vw] max-w-[540px] h-auto object-contain mx-auto select-none"
+              draggable={false}
+            />
           </motion.div>
 
           {/* Hero Centerpiece: Seamlessly Blended Logo */}
-          <div className="relative mt-5 sm:mt-7 w-full max-w-[335px] sm:max-w-[520px] lg:max-w-[630px]">
+          <div className="relative mt-4 sm:mt-6 w-full max-w-[335px] sm:max-w-[520px] lg:max-w-[630px]">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -inset-x-4 -inset-y-6 rounded-full blur-2xl"
