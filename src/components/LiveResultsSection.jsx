@@ -148,6 +148,7 @@ export default function LiveResultsSection({
                 <option value="all">All Days</option>
                 <option value="Day 1">Day 1 • 03 Dec</option>
                 <option value="Day 2">Day 2 • 04 Dec</option>
+                <option value="Offstage">Offstage • 30 Nov – 01 Dec</option>
               </select>
 
               <select

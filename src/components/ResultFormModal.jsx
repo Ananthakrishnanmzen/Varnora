@@ -66,6 +66,10 @@ export default function ResultFormModal({
     () => COMPETITIVE_EVENTS.filter((e) => e.day === 'Day 2'),
     [],
   )
+  const offstageEvents = useMemo(
+    () => COMPETITIVE_EVENTS.filter((e) => e.day === 'Offstage'),
+    [],
+  )
 
   useEffect(() => {
     if (!open) return
@@ -246,6 +250,13 @@ export default function ResultFormModal({
                       {day2Events.map((ev) => (
                         <option key={ev.id} value={ev.id}>
                           {ev.name} • {ev.stageShort} ({ev.category === 'group' ? 'Group' : 'Individual'})
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="Offstage — 30 Nov &amp; 01 Dec 2026">
+                      {offstageEvents.map((ev) => (
+                        <option key={ev.id} value={ev.id}>
+                          {ev.name} • {ev.date} • {ev.venue} ({ev.category === 'group' ? 'Group' : 'Individual'})
                         </option>
                       ))}
                     </optgroup>
