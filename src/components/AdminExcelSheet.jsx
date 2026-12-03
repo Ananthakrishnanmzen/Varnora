@@ -258,7 +258,7 @@ export default function AdminExcelSheet({
                           Total
                         </td>
                         <td className="border-r border-[#c8963e]/25 px-3.5 py-2.5 text-xs text-[#6a3f22]">
-                          All 6 Academic Departments
+                          All 6 Departments
                         </td>
                         <td className="border-r border-[#c8963e]/25 px-3.5 py-2.5 font-display text-[#4e140c] tabular-nums">
                           {totals.score}

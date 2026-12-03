@@ -17,7 +17,7 @@ export default function HeroSection({
   const stats = [
     {
       value: String(DEPARTMENTS.length).padStart(2, '0'),
-      label: 'Academic Departments',
+      label: 'Departments',
       accent: '#7c3aed',
     },
     {

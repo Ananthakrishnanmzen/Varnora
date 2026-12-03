@@ -118,7 +118,7 @@ export default function DepartmentScoreboard({
           </h2>
           <p className="mt-2.5 max-w-2xl text-sm sm:text-base text-[#663e24]">
             Cumulative points automatically calculated from published VARNORA 2026 event results
-            across all six academic departments of Santhigiri College of Computer Sciences.
+            across all six departments of Santhigiri College of Computer Sciences.
           </p>
 
           {/* Transparent Official Scoring Rules Strip */}

@@ -163,7 +163,7 @@ export default function LiveResultsSection({
               </select>
 
               <select
-                aria-label="Filter by academic department"
+                aria-label="Filter by department"
                 value={deptFilter}
                 onChange={(e) => setDeptFilter(e.target.value)}
                 className="col-span-2 sm:col-span-1 rounded-xl border border-[#c8963e]/40 bg-[#fbf7ef] px-3 py-2.5 text-xs sm:text-sm font-medium text-[#2c1810] focus:border-[#9e701e] focus:outline-none"

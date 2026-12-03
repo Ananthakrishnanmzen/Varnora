@@ -365,7 +365,7 @@ export default function ResultFormModal({
                     htmlFor="result-department"
                     className="block text-xs font-semibold uppercase tracking-wider text-[#5b2d18]"
                   >
-                    Academic Department
+                    Department
                   </label>
                   <select
                     id="result-department"
