@@ -79,8 +79,8 @@ export const SCORE_RULES = {
   },
   group: {
     '1st': 10,
-    '2nd': 5,
-    '3rd': 3,
+    '2nd': 6,
+    '3rd': 2,
   },
 }
 
@@ -928,7 +928,7 @@ export const INITIAL_DEMO_RESULTS = [
     department: 'Commerce',
     participants: 'Lakshmi Priya, Sneha George, Anjali V. & Team (8)',
     chestNumbers: 'COM-201 to COM-208',
-    score: 5,
+    score: 6,
     stage: 'Stage 1 — Samanvaya',
     venue: 'Indoor Stadium',
     day: 'Day 1',
@@ -945,7 +945,7 @@ export const INITIAL_DEMO_RESULTS = [
     department: 'Psychology',
     participants: 'Nandana Raj, Diya Thomas, Gopika S. & Team (8)',
     chestNumbers: 'PSY-301 to PSY-308',
-    score: 3,
+    score: 2,
     stage: 'Stage 1 — Samanvaya',
     venue: 'Indoor Stadium',
     day: 'Day 1',

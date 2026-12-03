@@ -159,7 +159,7 @@ export default function HeroSection({
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#c8963e]/35 bg-[#fbf7ef]/70 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-[#643d23]">
               <MapPin className="h-4 w-4 text-[#b78628]" />
-              <span>5 Stages &amp; Campus Off-Stage Venues</span>
+              <span>5 On stage &amp; Offstage Events</span>
             </span>
           </motion.div>
 
@@ -170,7 +170,7 @@ export default function HeroSection({
             transition={{ duration: 0.7, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
             className="mt-4 max-w-2xl font-editorial text-xl sm:text-2xl leading-relaxed text-[#4b2316] italic"
           >
-            Live Arts Day schedules, real-time six-department standings, and official published
+            Live Arts Day schedules, real-time six-department standings, and officially published
             results synced instantaneously across campus and auditorium screens.
           </motion.p>
 

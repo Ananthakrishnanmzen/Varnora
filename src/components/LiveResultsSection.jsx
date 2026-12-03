@@ -109,7 +109,7 @@ export default function LiveResultsSection({
             Official Festival Roll of Honour
           </span>
           <h2 className="mt-2.5 text-2xl sm:text-4xl font-bold tracking-tight text-[#2c1810]">
-            Published Event Results
+            Event Wise Published Results
           </h2>
           <p className="mt-2.5 max-w-2xl text-sm sm:text-base text-[#663e24]">
             Verified winning positions, chest numbers, participants, department points, stages, and

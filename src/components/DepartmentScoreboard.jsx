@@ -114,7 +114,7 @@ export default function DepartmentScoreboard({
           </div>
 
           <h2 className="mt-4 text-2xl sm:text-4xl font-bold tracking-tight text-[#2c1810]">
-            Academic Department Scoreboard
+            Department Wise Scoreboard
           </h2>
           <p className="mt-2.5 max-w-2xl text-sm sm:text-base text-[#663e24]">
             Cumulative points automatically calculated from published VARNORA 2026 event results
@@ -130,7 +130,7 @@ export default function DepartmentScoreboard({
             <span className="hidden sm:inline text-[#c8963e]">|</span>
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-[#dc2626]" />
-              <strong>Group:</strong> 1st = 10 pts • 2nd = 5 pts • 3rd = 3 pts
+              <strong>Group:</strong> 1st = 10 pts • 2nd = 6 pts • 3rd = 2 pts
             </span>
           </div>
 

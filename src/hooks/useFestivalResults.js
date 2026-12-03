@@ -48,7 +48,23 @@ function readLocalResults() {
     const raw = window.localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw)
-      if (Array.isArray(parsed)) return parsed
+      if (Array.isArray(parsed)) {
+        // Keep previously cached seed demo rows aligned with updated Group 10 / 6 / 2 points
+        let migrated = false
+        const updated = parsed.map((item) => {
+          if (item.id === 'seed-2' && item.score === 5) {
+            migrated = true
+            return { ...item, score: 6 }
+          }
+          if (item.id === 'seed-3' && item.score === 3) {
+            migrated = true
+            return { ...item, score: 2 }
+          }
+          return item
+        })
+        if (migrated) writeLocalResults(updated)
+        return updated
+      }
     }
   } catch {
     // ignore storage errors

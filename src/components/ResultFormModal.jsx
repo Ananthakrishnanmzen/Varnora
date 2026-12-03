@@ -343,7 +343,7 @@ export default function ResultFormModal({
                       required
                     />
                     <p className="mt-1 text-[10px] text-[#7c5332]">
-                      Auto: {form.category === 'group' ? 'Group 10 / 5 / 3' : 'Individual 5 / 3 / 1'}
+                      Auto: {form.category === 'group' ? 'Group 10 / 6 / 2' : 'Individual 5 / 3 / 1'}
                     </p>
                   </div>
                 </div>

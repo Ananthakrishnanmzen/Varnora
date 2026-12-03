@@ -99,12 +99,12 @@ export default function Footer({
               </li>
               <li>
                 <a href="#scoreboard" className="hover:text-[#f5d278] transition-colors">
-                  Department Scoreboard
+                  Department Wise Scoreboard
                 </a>
               </li>
               <li>
                 <a href="#results" className="hover:text-[#f5d278] transition-colors">
-                  Published Event Results
+                  Event Wise Published Results
                 </a>
               </li>
               <li>
