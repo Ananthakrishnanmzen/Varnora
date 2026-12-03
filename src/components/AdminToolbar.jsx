@@ -8,12 +8,16 @@ import {
   Wifi,
   HardDrive,
   FileSpreadsheet,
+  UploadCloud,
 } from 'lucide-react'
 
 export default function AdminToolbar({
   isAdmin,
   adminEmail,
   syncMode,
+  missingOffstageCount = 0,
+  syncingOffstage = false,
+  onSyncOffstageWinners,
   onAddResult,
   onViewExcelSheet,
   onDownloadExcel,
@@ -78,6 +82,22 @@ export default function AdminToolbar({
                   <PlusCircle className="h-4 w-4" />
                   <span>Add Result</span>
                 </button>
+
+                {missingOffstageCount > 0 && (
+                  <button
+                    type="button"
+                    disabled={syncingOffstage}
+                    onClick={onSyncOffstageWinners}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#fcd34d]/55 bg-[#f59e0b]/22 px-3.5 py-2 text-xs font-bold text-[#fef3c7] hover:bg-[#f59e0b]/35 disabled:opacity-60 transition-colors cursor-pointer"
+                  >
+                    <UploadCloud className="h-3.5 w-3.5" />
+                    <span>
+                      {syncingOffstage
+                        ? 'Syncing...'
+                        : `Sync Offstage Winners (${missingOffstageCount})`}
+                    </span>
+                  </button>
+                )}
 
                 <button
                   type="button"

@@ -1,9 +1,13 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
-import { INITIAL_DEMO_RESULTS } from '../data/festivalData'
+import { OFFICIAL_OFFSTAGE_RESULTS } from '../data/festivalData'
 
-const STORAGE_KEY = 'varnora_2026_santhigiri_results_v1'
+const STORAGE_KEY = 'varnora_2026_santhigiri_results_v2'
 const TABLE_NAME = 'event_results'
+
+function makeDedupeKey(r) {
+  return `${r.eventId}|${r.position}|${String(r.chestNumbers || '').trim().toLowerCase()}`
+}
 
 function mapRowFromDb(row) {
   return {
@@ -48,33 +52,17 @@ function readLocalResults() {
     const raw = window.localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw)
-      if (Array.isArray(parsed)) {
-        // Keep previously cached seed demo rows aligned with updated Group 10 / 6 / 2 points
-        let migrated = false
-        const updated = parsed.map((item) => {
-          if (item.id === 'seed-2' && item.score === 5) {
-            migrated = true
-            return { ...item, score: 6 }
-          }
-          if (item.id === 'seed-3' && item.score === 3) {
-            migrated = true
-            return { ...item, score: 2 }
-          }
-          return item
-        })
-        if (migrated) writeLocalResults(updated)
-        return updated
-      }
+      if (Array.isArray(parsed)) return parsed
     }
   } catch {
     // ignore storage errors
   }
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_DEMO_RESULTS))
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(OFFICIAL_OFFSTAGE_RESULTS))
   } catch {
     // ignore quota errors
   }
-  return INITIAL_DEMO_RESULTS
+  return OFFICIAL_OFFSTAGE_RESULTS
 }
 
 function writeLocalResults(items) {
@@ -283,6 +271,45 @@ export function useFestivalResults() {
     [syncMode],
   )
 
+  // Compute how many official Offstage winners are not yet present in current state / Supabase
+  const missingOfficialOffstage = useMemo(() => {
+    const existingKeys = new Set(results.map(makeDedupeKey))
+    return OFFICIAL_OFFSTAGE_RESULTS.filter((item) => !existingKeys.has(makeDedupeKey(item)))
+  }, [results])
+
+  const syncOfficialOffstageWinners = useCallback(async () => {
+    if (missingOfficialOffstage.length === 0) return 0
+
+    if (isSupabaseConfigured && supabase && syncMode !== 'local') {
+      const dbPayload = missingOfficialOffstage.map(mapResultToDb)
+      const { data, error } = await supabase
+        .from(TABLE_NAME)
+        .insert(dbPayload)
+        .select()
+      if (error) {
+        throw new Error(error.message)
+      }
+      const inserted = (data || []).map(mapRowFromDb)
+      setResults((prev) => {
+        const seen = new Set(prev.map((r) => r.id))
+        const fresh = inserted.filter((r) => !seen.has(r.id))
+        return [...fresh, ...prev]
+      })
+      setLastUpdated(new Date())
+      return inserted.length
+    }
+
+    setResults((prev) => {
+      const existingKeys = new Set(prev.map(makeDedupeKey))
+      const toAdd = missingOfficialOffstage.filter((item) => !existingKeys.has(makeDedupeKey(item)))
+      const next = [...toAdd, ...prev]
+      writeLocalResults(next)
+      return next
+    })
+    setLastUpdated(new Date())
+    return missingOfficialOffstage.length
+  }, [missingOfficialOffstage, syncMode])
+
   return {
     results,
     loading,
@@ -292,5 +319,7 @@ export function useFestivalResults() {
     addResult,
     updateResult,
     deleteResult,
+    missingOffstageCount: missingOfficialOffstage.length,
+    syncOfficialOffstageWinners,
   }
 }

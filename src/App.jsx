@@ -38,6 +38,7 @@ export default function App() {
   const [excelSheetExpanded, setExcelSheetExpanded] = useState(true)
   const [editingResult, setEditingResult] = useState(null)
   const [preselectedEventId, setPreselectedEventId] = useState(null)
+  const [syncingOffstage, setSyncingOffstage] = useState(false)
   const [toast, setToast] = useState(null)
 
   const {
@@ -49,6 +50,8 @@ export default function App() {
     addResult,
     updateResult,
     deleteResult,
+    missingOffstageCount,
+    syncOfficialOffstageWinners,
   } = useFestivalResults()
 
   const standings = useMemo(() => computeDepartmentStandings(results), [results])
@@ -145,6 +148,22 @@ export default function App() {
     }
   }, [results, showToast])
 
+  const handleSyncOffstageWinners = useCallback(async () => {
+    setSyncingOffstage(true)
+    try {
+      const added = await syncOfficialOffstageWinners()
+      showToast(
+        added > 0
+          ? `Published ${added} official Offstage winner${added === 1 ? '' : 's'} to live scoreboard.`
+          : 'All official Offstage winners are already synced.',
+      )
+    } catch (err) {
+      showToast(err?.message || 'Unable to sync Offstage winners.', 'error')
+    } finally {
+      setSyncingOffstage(false)
+    }
+  }, [syncOfficialOffstageWinners, showToast])
+
   return (
     <div className="relative min-h-screen w-full overflow-x-clip bg-[#f6efe2] text-[#2c1810]">
       {/* Locked Existing Intro Animation -> Home Page */}
@@ -175,6 +194,9 @@ export default function App() {
             isAdmin={isAdmin}
             adminEmail={adminEmail}
             syncMode={syncMode}
+            missingOffstageCount={missingOffstageCount}
+            syncingOffstage={syncingOffstage}
+            onSyncOffstageWinners={handleSyncOffstageWinners}
             onAddResult={() => handleOpenAddResult(null)}
             onViewExcelSheet={handleViewExcelSheet}
             onDownloadExcel={handleDownloadExcel}
