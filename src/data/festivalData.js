@@ -802,32 +802,38 @@ export const COMPETITIVE_EVENTS = SCHEDULE_EVENTS.filter((e) => e.category !== '
 export const EVENT_MAP = Object.fromEntries(SCHEDULE_EVENTS.map((e) => [e.id, e]))
 
 /**
- * Determine live event status ('Live Now' | 'Completed' | 'Upcoming')
- * based on both published results and live clock against the scheduled date/time.
+ * Determine live event status ('Live Now' | 'Completed' | 'Upcoming'):
+ * - Competitive events are marked 'Completed' ONLY after Admin publishes at least one result.
+ * - Once a competitive event's scheduled start time is reached, it stays 'Live Now' even after
+ *   its scheduled end time passes, until Admin publishes the result.
+ * - Non-scoring breaks (Lunch Break) follow their scheduled clock window.
  */
 export function getEventStatus(event, publishedEventIds, now = new Date()) {
-  if (event.category !== 'break' && publishedEventIds.has(event.id)) {
-    return 'Completed'
-  }
-
   const yyyy = now.getFullYear()
   const mm = String(now.getMonth() + 1).padStart(2, '0')
   const dd = String(now.getDate()).padStart(2, '0')
   const todayISO = `${yyyy}-${mm}-${dd}`
   const nowMinutes = now.getHours() * 60 + now.getMinutes()
 
-  if (todayISO > event.dateISO) {
-    return 'Completed'
-  }
-  if (todayISO < event.dateISO) {
+  if (event.category === 'break') {
+    if (todayISO > event.dateISO) return 'Completed'
+    if (todayISO < event.dateISO) return 'Upcoming'
+    if (nowMinutes >= event.endMin) return 'Completed'
+    if (nowMinutes >= event.startMin) return 'Live Now'
     return 'Upcoming'
   }
-  if (nowMinutes >= event.startMin && nowMinutes < event.endMin) {
-    return 'Live Now'
-  }
-  if (nowMinutes >= event.endMin) {
+
+  if (publishedEventIds.has(event.id)) {
     return 'Completed'
   }
+
+  if (todayISO > event.dateISO) {
+    return 'Live Now'
+  }
+  if (todayISO === event.dateISO && nowMinutes >= event.startMin) {
+    return 'Live Now'
+  }
+
   return 'Upcoming'
 }
 
