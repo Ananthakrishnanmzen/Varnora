@@ -4,13 +4,40 @@ import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
 const ROSTER_STORAGE_KEY = 'varnora_2026_certificate_rosters_v1'
 const TABLE_NAME = 'certificate_rosters'
 
+/**
+ * Normalizes stored jsonb roster items into `{ name: string, checked: boolean }[]`.
+ * Seamlessly supports both legacy plain string arrays (["Name"]) and checked objects
+ * ([{ name: "Name", checked: true }]) without any database schema changes.
+ */
+export function normalizeRosterEntries(entries) {
+  if (!Array.isArray(entries)) return []
+  return entries
+    .map((item) => {
+      if (typeof item === 'string') {
+        const name = item.trim()
+        return name ? { name, checked: false } : null
+      }
+      if (item && typeof item === 'object') {
+        const name = String(item.name || '').trim()
+        return name ? { name, checked: Boolean(item.checked) } : null
+      }
+      return null
+    })
+    .filter(Boolean)
+}
+
 function readLocalRosters() {
   try {
     const raw = window.localStorage.getItem(ROSTER_STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw)
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        return parsed
+        const normalized = {}
+        for (const [key, val] of Object.entries(parsed)) {
+          const clean = normalizeRosterEntries(val)
+          if (clean.length > 0) normalized[String(key)] = clean
+        }
+        return normalized
       }
     }
   } catch {
@@ -27,14 +54,9 @@ function writeLocalRosters(rosters) {
   }
 }
 
-function sanitizeNames(names) {
-  if (!Array.isArray(names)) return []
-  return names.map((n) => String(n || '').trim()).filter(Boolean)
-}
-
 /**
- * Syncs Certificate-Only member rosters with the separate `public.certificate_rosters`
- * Supabase table (with Realtime subscription + localStorage fallback).
+ * Syncs Certificate-Only member rosters & teacher verification checkmarks with the separate
+ * `public.certificate_rosters` Supabase table (with Realtime subscription + localStorage fallback).
  * Strictly isolated from `public.event_results` — never modifies scores or display board names.
  */
 export function useCertificateRosters(enabled = false) {
@@ -52,14 +74,7 @@ export function useCertificateRosters(enabled = false) {
       setRosterSyncMode('local')
       const onStorage = (e) => {
         if (e.key === ROSTER_STORAGE_KEY && e.newValue) {
-          try {
-            const parsed = JSON.parse(e.newValue)
-            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-              setRosters(parsed)
-            }
-          } catch {
-            // ignore
-          }
+          setRosters(readLocalRosters())
         }
       }
       window.addEventListener('storage', onStorage)
@@ -88,7 +103,7 @@ export function useCertificateRosters(enabled = false) {
 
       const map = {}
       for (const row of data || []) {
-        const clean = sanitizeNames(row.member_names)
+        const clean = normalizeRosterEntries(row.member_names)
         if (row.result_id && clean.length > 0) {
           map[String(row.result_id)] = clean
         }
@@ -113,7 +128,7 @@ export function useCertificateRosters(enabled = false) {
             payload.new?.result_id
           ) {
             const key = String(payload.new.result_id)
-            const clean = sanitizeNames(payload.new.member_names)
+            const clean = normalizeRosterEntries(payload.new.member_names)
             setRosters((prev) => {
               const next = { ...prev }
               if (clean.length > 0) {
@@ -148,11 +163,11 @@ export function useCertificateRosters(enabled = false) {
     }
   }, [enabled])
 
-  const saveRoster = useCallback(async (resultId, names) => {
-    const clean = sanitizeNames(names)
+  const saveRoster = useCallback(async (resultId, entries) => {
+    const clean = normalizeRosterEntries(entries)
     const idStr = String(resultId || '')
     if (!idStr || clean.length === 0) {
-      return { ok: false, mode: 'local', error: 'Invalid result ID or empty names.' }
+      return { ok: false, mode: 'local', error: 'Invalid result ID or empty entries.' }
     }
 
     // Optimistic local update for immediate UI feedback
@@ -162,7 +177,6 @@ export function useCertificateRosters(enabled = false) {
       return next
     })
 
-    // Always attempt Supabase persistence when configured (recovers automatically once SQL grants/policies are applied)
     if (isSupabaseConfigured && supabase) {
       setSavingResultId(idStr)
       const { data, error } = await supabase
@@ -188,9 +202,9 @@ export function useCertificateRosters(enabled = false) {
         return { ok: false, mode: 'local', error: msg }
       }
 
-      const verifiedNames = sanitizeNames(data.member_names)
+      const verifiedEntries = normalizeRosterEntries(data.member_names)
       setRosters((prev) => {
-        const next = { ...prev, [idStr]: verifiedNames }
+        const next = { ...prev, [idStr]: verifiedEntries }
         writeLocalRosters(next)
         return next
       })
