@@ -84,6 +84,9 @@ create table if not exists public.certificate_rosters (
   updated_at timestamptz not null default now()
 );
 
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table public.certificate_rosters to anon, authenticated;
+
 alter table public.certificate_rosters enable row level security;
 
 drop policy if exists "Certificate desk can read certificate rosters" on public.certificate_rosters;
