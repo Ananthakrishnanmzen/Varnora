@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Menu, X, LogIn, LogOut, ShieldCheck } from 'lucide-react'
+import { Menu, X, LogIn, LogOut, ShieldCheck, Award } from 'lucide-react'
 
 const NAV_LINKS = [
   { label: 'Overview', href: '#hero' },
@@ -11,6 +11,7 @@ const NAV_LINKS = [
 
 export default function Navbar({
   isAdmin,
+  isCertificateUser,
   onOpenLogin,
   onLogout,
 }) {
@@ -82,18 +83,33 @@ export default function Navbar({
                 <span className="absolute left-0 right-0 -bottom-0.5 h-[1.5px] origin-center scale-x-0 bg-gradient-to-r from-transparent via-[#10b981] to-transparent transition-transform duration-300 group-hover:scale-x-100" />
               </a>
             )}
+            {isCertificateUser && (
+              <a
+                href="#certificate-center"
+                className="group relative py-1 text-sm font-bold tracking-wide text-[#8e671c] hover:text-[#4e140c] transition-colors"
+              >
+                Certificates
+                <span className="absolute left-0 right-0 -bottom-0.5 h-[1.5px] origin-center scale-x-0 bg-gradient-to-r from-transparent via-[#c8963e] to-transparent transition-transform duration-300 group-hover:scale-x-100" />
+              </a>
+            )}
           </nav>
 
           {/* Right Controls: Top-Right Login/Logout + Mobile Drawer */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            {isAdmin ? (
+            {isAdmin || isCertificateUser ? (
               <button
                 type="button"
                 onClick={onLogout}
                 className="inline-flex items-center gap-1.5 rounded-full border border-[#c8963e]/70 bg-[#2c1810] px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold tracking-wide text-[#f5d278] shadow-xs transition-all duration-200 hover:bg-[#4e140c] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c8963e]"
               >
-                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#e7c673]" aria-hidden="true" />
-                <span className="hidden sm:inline">Admin • Logout</span>
+                {isAdmin ? (
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#e7c673]" aria-hidden="true" />
+                ) : (
+                  <Award className="h-3.5 w-3.5 shrink-0 text-[#e7c673]" aria-hidden="true" />
+                )}
+                <span className="hidden sm:inline">
+                  {isAdmin ? 'Admin • Logout' : 'Certificates • Logout'}
+                </span>
                 <span className="sm:hidden">Logout</span>
                 <LogOut className="h-3 w-3 shrink-0 opacity-85" aria-hidden="true" />
               </button>
@@ -151,6 +167,16 @@ export default function Navbar({
                   >
                     <span>Admin Excel Sheet (.xlsx)</span>
                     <span className="h-1.5 w-1.5 rotate-45 bg-[#10b981]" aria-hidden="true" />
+                  </a>
+                )}
+                {isCertificateUser && (
+                  <a
+                    href="#certificate-center"
+                    onClick={handleLinkClick}
+                    className="flex items-center justify-between rounded-xl px-3.5 py-3 text-sm font-bold text-[#8e671c] hover:bg-[#c8963e]/15 transition-colors"
+                  >
+                    <span>Winner Certificates (.pdf)</span>
+                    <span className="h-1.5 w-1.5 rotate-45 bg-[#c8963e]" aria-hidden="true" />
                   </a>
                 )}
               </div>

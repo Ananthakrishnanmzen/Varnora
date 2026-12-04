@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Lock, Mail, Eye, EyeOff, X, AlertCircle, ShieldCheck } from 'lucide-react'
-import { validateAdminCredentials } from '../lib/supabaseClient'
+import { authenticatePortalUser } from '../lib/supabaseClient'
 import { KasavuCorner } from './KeralaMotifs'
 
 export default function AdminLoginModal({ open, onClose, onSuccess }) {
@@ -34,12 +34,13 @@ export default function AdminLoginModal({ open, onClose, onSuccess }) {
       setError('Please enter both Email ID and Password.')
       return
     }
-    if (!validateAdminCredentials(email, password)) {
-      setError('Invalid Email ID or Password. Please check festival admin credentials.')
+    const session = authenticatePortalUser(email, password)
+    if (!session) {
+      setError('Invalid Email ID or Password. Please check your portal credentials.')
       return
     }
     setError('')
-    onSuccess?.(email.trim().toLowerCase())
+    onSuccess?.(session)
     onClose?.()
   }
 
@@ -86,7 +87,7 @@ export default function AdminLoginModal({ open, onClose, onSuccess }) {
                       id="admin-login-title"
                       className="text-xl font-bold text-[#2c1810]"
                     >
-                      Admin Login
+                      Portal Login
                     </h2>
                   </div>
                 </div>
@@ -102,8 +103,8 @@ export default function AdminLoginModal({ open, onClose, onSuccess }) {
               </div>
 
               <p className="mt-3 text-xs sm:text-sm text-[#663e24]">
-                Sign in with the festival committee credentials to publish, edit, or export live
-                Arts Day results.
+                Sign in with <strong>Admin Jury</strong> credentials to manage results &amp; Excel,
+                or <strong>Certificate Desk</strong> credentials to download winner certificates.
               </p>
 
               <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
@@ -129,7 +130,7 @@ export default function AdminLoginModal({ open, onClose, onSuccess }) {
                         setEmail(e.target.value)
                         if (error) setError('')
                       }}
-                      placeholder="Enter admin email ID"
+                      placeholder="Enter portal email ID"
                       className="w-full rounded-xl border border-[#c8963e]/45 bg-[#f6efe2]/75 py-2.5 pl-10 pr-3.5 text-sm text-[#2c1810] placeholder:text-[#8f6d4f] focus:border-[#9e701e] focus:bg-[#fffdf8] focus:outline-none focus:ring-2 focus:ring-[#c8963e]/30"
                       required
                     />

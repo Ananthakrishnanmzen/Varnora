@@ -13,6 +13,7 @@ import { PookkalamMandala } from './KeralaMotifs'
 export default function Footer({
   onDownloadExcel,
   isAdmin,
+  isCertificateUser,
   onOpenLogin,
   onLogout,
 }) {
@@ -133,14 +134,16 @@ export default function Footer({
                 </span>
               </li>
               <li className="pt-1">
-                {isAdmin ? (
+                {isAdmin || isCertificateUser ? (
                   <button
                     type="button"
                     onClick={onLogout}
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#fca5a5] hover:text-white transition-colors cursor-pointer"
                   >
                     <LogOut className="h-3.5 w-3.5" />
-                    <span>Logout Admin Jury Session</span>
+                    <span>
+                      {isAdmin ? 'Logout Admin Jury Session' : 'Logout Certificate Desk Session'}
+                    </span>
                   </button>
                 ) : (
                   <button
@@ -149,7 +152,7 @@ export default function Footer({
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#e7c673] hover:text-[#fbf5e8] transition-colors cursor-pointer"
                   >
                     <LogIn className="h-3.5 w-3.5" />
-                    <span>Festival Committee Admin Login</span>
+                    <span>Admin &amp; Certificate Portal Login</span>
                   </button>
                 )}
               </li>

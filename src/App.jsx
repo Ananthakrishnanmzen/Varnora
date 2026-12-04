@@ -6,6 +6,7 @@ import Navbar from './components/Navbar'
 import HeroSection from './components/HeroSection'
 import AdminToolbar from './components/AdminToolbar'
 import AdminExcelSheet from './components/AdminExcelSheet'
+import CertificateCenter from './components/CertificateCenter'
 import DepartmentScoreboard from './components/DepartmentScoreboard'
 import LiveResultsSection from './components/LiveResultsSection'
 import LiveScheduleSection from './components/LiveScheduleSection'
@@ -16,21 +17,37 @@ import { useFestivalResults } from './hooks/useFestivalResults'
 import { computeDepartmentStandings } from './data/festivalData'
 import { exportResultsToExcel } from './lib/excelExport'
 
-const ADMIN_SESSION_KEY = 'varnora_2026_admin_email'
+const AUTH_SESSION_KEY = 'varnora_2026_auth_session'
+const LEGACY_ADMIN_KEY = 'varnora_2026_admin_email'
+
+function readInitialAuthSession() {
+  try {
+    const raw = window.sessionStorage.getItem(AUTH_SESSION_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (parsed && (parsed.role === 'admin' || parsed.role === 'certificate') && parsed.email) {
+        return parsed
+      }
+    }
+    const legacyEmail = window.sessionStorage.getItem(LEGACY_ADMIN_KEY)
+    if (legacyEmail) {
+      return { role: 'admin', email: legacyEmail }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null
+}
 
 export default function App() {
   // Locked opening sequence: IntroSplash -> Home Page
   const [showIntro, setShowIntro] = useState(true)
 
-  // Admin auth state
-  const [adminEmail, setAdminEmail] = useState(() => {
-    try {
-      return window.sessionStorage.getItem(ADMIN_SESSION_KEY) || ''
-    } catch {
-      return ''
-    }
-  })
-  const isAdmin = Boolean(adminEmail)
+  // Portal auth state: { role: 'admin' | 'certificate', email: string } | null
+  const [authSession, setAuthSession] = useState(readInitialAuthSession)
+  const isAdmin = authSession?.role === 'admin'
+  const isCertificateUser = authSession?.role === 'certificate'
+  const adminEmail = isAdmin ? authSession.email : ''
 
   // Modals & toast feedback
   const [loginModalOpen, setLoginModalOpen] = useState(false)
@@ -68,19 +85,28 @@ export default function App() {
     setShowIntro(false)
   }, [])
 
-  const handleAdminLoginSuccess = useCallback(
-    (email) => {
-      setAdminEmail(email)
-      setExcelSheetExpanded(true)
+  const handlePortalLoginSuccess = useCallback(
+    (session) => {
+      setAuthSession(session)
       try {
-        window.sessionStorage.setItem(ADMIN_SESSION_KEY, email)
+        window.sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session))
+        window.sessionStorage.removeItem(LEGACY_ADMIN_KEY)
       } catch {
         // ignore storage restrictions
       }
-      showToast('Signed in as VARNORA 2026 Admin — Live Excel Sheet ready.')
-      setTimeout(() => {
-        document.getElementById('admin-excel-sheet')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      }, 180)
+
+      if (session.role === 'admin') {
+        setExcelSheetExpanded(true)
+        showToast('Signed in as VARNORA 2026 Admin — Live Excel Sheet ready.')
+        setTimeout(() => {
+          document.getElementById('admin-excel-sheet')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }, 180)
+      } else if (session.role === 'certificate') {
+        showToast('Signed in to Certificate Desk — ready to download winner certificates.')
+        setTimeout(() => {
+          document.getElementById('certificate-center')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }, 180)
+      }
     },
     [showToast],
   )
@@ -92,15 +118,21 @@ export default function App() {
     }, 60)
   }, [])
 
-  const handleAdminLogout = useCallback(() => {
-    setAdminEmail('')
+  const handlePortalLogout = useCallback(() => {
+    const prevRole = authSession?.role
+    setAuthSession(null)
     try {
-      window.sessionStorage.removeItem(ADMIN_SESSION_KEY)
+      window.sessionStorage.removeItem(AUTH_SESSION_KEY)
+      window.sessionStorage.removeItem(LEGACY_ADMIN_KEY)
     } catch {
       // ignore
     }
-    showToast('Logged out of Admin Jury Desk.')
-  }, [showToast])
+    showToast(
+      prevRole === 'certificate'
+        ? 'Logged out of Certificate Desk.'
+        : 'Logged out of Admin Jury Desk.',
+    )
+  }, [authSession, showToast])
 
   const handleOpenAddResult = useCallback((eventId = null) => {
     setEditingResult(null)
@@ -180,14 +212,23 @@ export default function App() {
       <div aria-hidden={showIntro} className="relative z-0 flex min-h-screen flex-col">
         <Navbar
           isAdmin={isAdmin}
+          isCertificateUser={isCertificateUser}
           onOpenLogin={() => setLoginModalOpen(true)}
-          onLogout={handleAdminLogout}
+          onLogout={handlePortalLogout}
         />
 
         <main className="flex-1">
           <HeroSection
             publishedCount={results.length}
             leadingDepartment={leadingDepartment}
+          />
+
+          <CertificateCenter
+            visible={isCertificateUser}
+            userEmail={authSession?.email || ''}
+            results={results}
+            onLogout={handlePortalLogout}
+            onNotify={showToast}
           />
 
           <AdminToolbar
@@ -200,7 +241,7 @@ export default function App() {
             onAddResult={() => handleOpenAddResult(null)}
             onViewExcelSheet={handleViewExcelSheet}
             onDownloadExcel={handleDownloadExcel}
-            onLogout={handleAdminLogout}
+            onLogout={handlePortalLogout}
           />
 
           <AdminExcelSheet
@@ -252,16 +293,17 @@ export default function App() {
         <Footer
           onDownloadExcel={handleDownloadExcel}
           isAdmin={isAdmin}
+          isCertificateUser={isCertificateUser}
           onOpenLogin={() => setLoginModalOpen(true)}
-          onLogout={handleAdminLogout}
+          onLogout={handlePortalLogout}
         />
       </div>
 
-      {/* Admin Login Modal */}
+      {/* Portal Login Modal (Admin Jury & Certificate Desk) */}
       <AdminLoginModal
         open={loginModalOpen}
         onClose={() => setLoginModalOpen(false)}
-        onSuccess={handleAdminLoginSuccess}
+        onSuccess={handlePortalLoginSuccess}
       />
 
       {/* Admin Add / Edit Result Modal */}
