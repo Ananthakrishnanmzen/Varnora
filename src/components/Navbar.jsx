@@ -12,6 +12,7 @@ const NAV_LINKS = [
 export default function Navbar({
   isAdmin,
   isCertificateUser,
+  publicCertificatesEnabled = false,
   onOpenLogin,
   onLogout,
 }) {
@@ -90,6 +91,15 @@ export default function Navbar({
               >
                 Certificates
                 <span className="absolute left-0 right-0 -bottom-0.5 h-[1.5px] origin-center scale-x-0 bg-gradient-to-r from-transparent via-[#c8963e] to-transparent transition-transform duration-300 group-hover:scale-x-100" />
+              </a>
+            )}
+            {!isCertificateUser && publicCertificatesEnabled && (
+              <a
+                href="#public-certificates"
+                className="group relative py-1 text-sm font-bold tracking-wide text-[#065f46] hover:text-[#047857] transition-colors"
+              >
+                Certificates
+                <span className="absolute left-0 right-0 -bottom-0.5 h-[1.5px] origin-center scale-x-0 bg-gradient-to-r from-transparent via-[#059669] to-transparent transition-transform duration-300 group-hover:scale-x-100" />
               </a>
             )}
           </nav>
@@ -177,6 +187,16 @@ export default function Navbar({
                   >
                     <span>Winner Certificates (.pdf)</span>
                     <span className="h-1.5 w-1.5 rotate-45 bg-[#c8963e]" aria-hidden="true" />
+                  </a>
+                )}
+                {!isCertificateUser && publicCertificatesEnabled && (
+                  <a
+                    href="#public-certificates"
+                    onClick={handleLinkClick}
+                    className="flex items-center justify-between rounded-xl px-3.5 py-3 text-sm font-bold text-[#065f46] hover:bg-[#059669]/12 transition-colors"
+                  >
+                    <span>Download Your Certificate</span>
+                    <span className="h-1.5 w-1.5 rotate-45 bg-[#059669]" aria-hidden="true" />
                   </a>
                 )}
               </div>

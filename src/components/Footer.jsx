@@ -14,6 +14,7 @@ export default function Footer({
   onDownloadExcel,
   isAdmin,
   isCertificateUser,
+  publicCertificatesEnabled = false,
   onOpenLogin,
   onLogout,
 }) {
@@ -113,6 +114,13 @@ export default function Footer({
                   Two-Day Live Schedule
                 </a>
               </li>
+              {!isCertificateUser && publicCertificatesEnabled && (
+                <li>
+                  <a href="#public-certificates" className="text-[#a7f3d0] hover:text-[#6ee7b7] transition-colors">
+                    Download Your Certificate
+                  </a>
+                </li>
+              )}
             </ul>
           </div>
 

@@ -126,3 +126,44 @@ begin
     alter publication supabase_realtime add table public.certificate_rosters;
   end if;
 end $$;
+
+-- Separate settings table for Admin Public/Private Certificates master switch
+create table if not exists public.festival_settings (
+  key text primary key,
+  value jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+insert into public.festival_settings (key, value)
+values ('public_certificates', '{"enabled": false}'::jsonb)
+on conflict (key) do nothing;
+
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table public.festival_settings to anon, authenticated;
+
+alter table public.festival_settings enable row level security;
+
+drop policy if exists "Public can read VARNORA settings" on public.festival_settings;
+create policy "Public can read VARNORA settings"
+  on public.festival_settings for select to anon, authenticated using (true);
+
+drop policy if exists "Admin can insert VARNORA settings" on public.festival_settings;
+create policy "Admin can insert VARNORA settings"
+  on public.festival_settings for insert to anon, authenticated with check (true);
+
+drop policy if exists "Admin can update VARNORA settings" on public.festival_settings;
+create policy "Admin can update VARNORA settings"
+  on public.festival_settings for update to anon, authenticated using (true) with check (true);
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'festival_settings'
+  ) then
+    alter publication supabase_realtime add table public.festival_settings;
+  end if;
+end $$;

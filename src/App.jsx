@@ -7,6 +7,7 @@ import HeroSection from './components/HeroSection'
 import AdminToolbar from './components/AdminToolbar'
 import AdminExcelSheet from './components/AdminExcelSheet'
 import CertificateCenter from './components/CertificateCenter'
+import PublicCertificateSection from './components/PublicCertificateSection'
 import DepartmentScoreboard from './components/DepartmentScoreboard'
 import LiveResultsSection from './components/LiveResultsSection'
 import LiveScheduleSection from './components/LiveScheduleSection'
@@ -14,6 +15,7 @@ import Footer from './components/Footer'
 import AdminLoginModal from './components/AdminLoginModal'
 import ResultFormModal from './components/ResultFormModal'
 import { useFestivalResults } from './hooks/useFestivalResults'
+import { usePublicCertificatesSetting } from './hooks/usePublicCertificatesSetting'
 import { computeDepartmentStandings } from './data/festivalData'
 import { exportResultsToExcel } from './lib/excelExport'
 
@@ -71,6 +73,13 @@ export default function App() {
     syncOfficialOffstageWinners,
   } = useFestivalResults()
 
+  const {
+    publicCertificatesEnabled,
+    togglingPublicCerts,
+    settingError: publicSettingError,
+    setPublicVisibility,
+  } = usePublicCertificatesSetting()
+
   const standings = useMemo(() => computeDepartmentStandings(results), [results])
   const leadingDepartment = standings[0] || null
 
@@ -99,7 +108,7 @@ export default function App() {
         setExcelSheetExpanded(true)
         showToast('Signed in as VARNORA 2026 Admin — Live Excel Sheet ready.')
         setTimeout(() => {
-          document.getElementById('admin-excel-sheet')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          document.getElementById('admin-toolbar')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
         }, 180)
       } else if (session.role === 'certificate') {
         showToast('Signed in to Certificate Desk — ready to download winner certificates.')
@@ -196,6 +205,20 @@ export default function App() {
     }
   }, [syncOfficialOffstageWinners, showToast])
 
+  const handleTogglePublicCertificates = useCallback(async () => {
+    const next = !publicCertificatesEnabled
+    const res = await setPublicVisibility(next)
+    if (!res.ok) {
+      showToast(`Could not update visibility: ${res.error}`, 'error')
+      return
+    }
+    showToast(
+      res.enabled
+        ? 'Public Certificates are now LIVE — students can download verified certificates without login.'
+        : 'Public Certificates switched back to PRIVATE (hidden from students).',
+    )
+  }, [publicCertificatesEnabled, setPublicVisibility, showToast])
+
   return (
     <div className="relative min-h-screen w-full overflow-x-clip bg-[#f6efe2] text-[#2c1810]">
       {/* Locked Existing Intro Animation -> Home Page */}
@@ -213,6 +236,7 @@ export default function App() {
         <Navbar
           isAdmin={isAdmin}
           isCertificateUser={isCertificateUser}
+          publicCertificatesEnabled={publicCertificatesEnabled}
           onOpenLogin={() => setLoginModalOpen(true)}
           onLogout={handlePortalLogout}
         />
@@ -237,6 +261,10 @@ export default function App() {
             syncMode={syncMode}
             missingOffstageCount={missingOffstageCount}
             syncingOffstage={syncingOffstage}
+            publicCertificatesEnabled={publicCertificatesEnabled}
+            togglingPublicCerts={togglingPublicCerts}
+            publicSettingError={publicSettingError}
+            onTogglePublicCertificates={handleTogglePublicCertificates}
             onSyncOffstageWinners={handleSyncOffstageWinners}
             onAddResult={() => handleOpenAddResult(null)}
             onViewExcelSheet={handleViewExcelSheet}
@@ -288,12 +316,19 @@ export default function App() {
             isAdmin={isAdmin}
             onPublishForEvent={handleOpenAddResult}
           />
+
+          <PublicCertificateSection
+            visible={publicCertificatesEnabled && !isCertificateUser}
+            results={results}
+            onNotify={showToast}
+          />
         </main>
 
         <Footer
           onDownloadExcel={handleDownloadExcel}
           isAdmin={isAdmin}
           isCertificateUser={isCertificateUser}
+          publicCertificatesEnabled={publicCertificatesEnabled}
           onOpenLogin={() => setLoginModalOpen(true)}
           onLogout={handlePortalLogout}
         />
