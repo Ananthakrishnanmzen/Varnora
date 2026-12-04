@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Award,
@@ -84,11 +85,16 @@ export default function CertificateCenter({
 
   useEffect(() => {
     if (!previewState) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     const onKey = (e) => {
       if (e.key === 'Escape') setPreviewState(null)
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+    }
   }, [previewState])
 
   // Helper to get active member list for any published result
@@ -891,69 +897,73 @@ export default function CertificateCenter({
         )}
       </div>
 
-      {/* Certificate Live PDF Preview Modal */}
-      <AnimatePresence>
-        {previewState && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setPreviewState(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#1a0f0a]/78 p-3 sm:p-6 backdrop-blur-sm"
-          >
-            <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Certificate PDF Preview"
-              initial={{ opacity: 0, scale: 0.96, y: 16 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 12 }}
-              onClick={(e) => e.stopPropagation()}
-              className="flex flex-col w-full max-w-5xl h-[86vh] overflow-hidden rounded-3xl border border-[#c8963e]/65 bg-[#fbf7ef] shadow-2xl"
-            >
-              <div className="flex items-center justify-between gap-3 border-b border-[#c8963e]/35 bg-[#2c1810] px-4 py-3 sm:px-6 text-[#fbf5e8]">
-                <div className="min-w-0">
-                  <p className="font-display text-[10px] uppercase tracking-[0.2em] text-[#e7c673]">
-                    Live Certificate Preview
-                  </p>
-                  <h3 className="text-sm sm:text-base font-bold truncate">
-                    {previewState.title}
-                  </h3>
-                </div>
+      {/* Certificate Live PDF Preview Modal — portaled to document.body above sticky z-40 navbar */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {previewState && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setPreviewState(null)}
+                className="fixed inset-0 z-[90] flex items-center justify-center bg-[#1a0f0a]/80 p-3 sm:p-6 backdrop-blur-sm"
+              >
+                <motion.div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Certificate PDF Preview"
+                  initial={{ opacity: 0, scale: 0.96, y: 16 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96, y: 12 }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex flex-col w-full max-w-5xl h-[88vh] overflow-hidden rounded-3xl border border-[#c8963e]/65 bg-[#fbf7ef] shadow-2xl"
+                >
+                  <div className="flex items-center justify-between gap-3 border-b border-[#c8963e]/35 bg-[#2c1810] px-4 py-3 sm:px-6 text-[#fbf5e8]">
+                    <div className="min-w-0">
+                      <p className="font-display text-[10px] uppercase tracking-[0.2em] text-[#e7c673]">
+                        Live Certificate Preview
+                      </p>
+                      <h3 className="text-sm sm:text-base font-bold truncate">
+                        {previewState.title}
+                      </h3>
+                    </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleDownloadSingle(previewState.key, previewState.entry)
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#c8963e] px-4 py-1.5 text-xs font-bold text-[#241109] hover:bg-[#e0b25c] cursor-pointer"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    <span>Download PDF</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPreviewState(null)}
-                    aria-label="Close preview"
-                    className="flex h-8.5 w-8.5 items-center justify-center rounded-full border border-[#e7c673]/35 bg-[#f6efe2]/10 text-[#f5d278] hover:bg-[#f6efe2]/20 cursor-pointer"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleDownloadSingle(previewState.key, previewState.entry)
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#c8963e] px-4 py-1.5 text-xs font-bold text-[#241109] hover:bg-[#e0b25c] cursor-pointer"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>Download PDF</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewState(null)}
+                        aria-label="Close preview"
+                        className="flex h-8.5 w-8.5 items-center justify-center rounded-full border border-[#e7c673]/35 bg-[#f6efe2]/10 text-[#f5d278] hover:bg-[#f6efe2]/20 cursor-pointer"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
 
-              <div className="flex-1 bg-[#2b211c]">
-                <iframe
-                  src={`${previewState.url}#view=Fit`}
-                  title={previewState.title}
-                  className="h-full w-full border-0"
-                />
-              </div>
-            </motion.div>
-          </motion.div>
+                  <div className="flex-1 bg-[#2b211c]">
+                    <iframe
+                      src={`${previewState.url}#view=Fit`}
+                      title={previewState.title}
+                      className="h-full w-full border-0"
+                    />
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body,
         )}
-      </AnimatePresence>
     </section>
   )
 }
