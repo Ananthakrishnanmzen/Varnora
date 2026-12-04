@@ -221,8 +221,12 @@ export default function CertificateCenter({
     setAddInputs((prev) => ({ ...prev, [res.id]: '' }))
     setTimeout(() => addInputRefs.current[res.id]?.focus(), 20)
 
-    const ok = await saveRoster(res.id, nextList)
-    const dest = rosterSyncMode === 'realtime' && ok ? 'certificate database' : 'browser storage'
+    const saveRes = await saveRoster(res.id, nextList)
+    if (!saveRes.ok) {
+      onNotify?.(`Could not save to Supabase: ${saveRes.error}`, 'error')
+      return
+    }
+    const dest = saveRes.mode === 'realtime' ? 'Supabase database' : 'browser storage'
     onNotify?.(
       newNames.length === 1
         ? `Saved "${newNames[0]}" to ${dest} (certificate only).`
@@ -243,7 +247,12 @@ export default function CertificateCenter({
 
     const current = [...getMembersForResult(res)]
     current[editingTarget.index] = trimmed
-    await saveRoster(res.id, current)
+    const saveRes = await saveRoster(res.id, current)
+    if (!saveRes.ok) {
+      onNotify?.(`Could not save name to Supabase: ${saveRes.error}`, 'error')
+    } else if (saveRes.mode === 'realtime') {
+      onNotify?.(`Saved "${trimmed}" to Supabase database (certificate only).`)
+    }
   }
 
   const handleRemoveMember = async (res, index) => {
@@ -256,13 +265,20 @@ export default function CertificateCenter({
     if (editingTarget?.resultId === res.id) {
       setEditingTarget(null)
     }
-    await saveRoster(res.id, nextList)
+    const saveRes = await saveRoster(res.id, nextList)
+    if (!saveRes.ok) {
+      onNotify?.(`Could not update Supabase: ${saveRes.error}`, 'error')
+    }
   }
 
   const handleResetRoster = async (resultId) => {
     setEditingTarget(null)
-    await resetRoster(resultId)
-    onNotify?.('Restored original published name(s) for this result.')
+    const resetRes = await resetRoster(resultId)
+    if (!resetRes.ok) {
+      onNotify?.(`Could not reset in Supabase: ${resetRes.error}`, 'error')
+    } else {
+      onNotify?.('Restored original published name(s) for this result.')
+    }
   }
 
   // =================================================================

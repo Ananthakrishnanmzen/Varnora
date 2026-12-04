@@ -80,7 +80,7 @@ export function useCertificateRosters(enabled = false) {
         fetchFailed = true
         setRosterSyncMode('local')
         setRosterSyncError(
-          `Supabase table "certificate_rosters" not ready yet (${error.message}). Saving locally until supabase/certificate_rosters.sql is run.`,
+          `Supabase table "certificate_rosters" not ready (${error.message}). Run supabase/certificate_rosters.sql to enable database saving.`,
         )
         setRosters(readLocalRosters())
         return
@@ -90,7 +90,7 @@ export function useCertificateRosters(enabled = false) {
       for (const row of data || []) {
         const clean = sanitizeNames(row.member_names)
         if (row.result_id && clean.length > 0) {
-          map[row.result_id] = clean
+          map[String(row.result_id)] = clean
         }
       }
       setRosters(map)
@@ -112,21 +112,23 @@ export function useCertificateRosters(enabled = false) {
             (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') &&
             payload.new?.result_id
           ) {
+            const key = String(payload.new.result_id)
             const clean = sanitizeNames(payload.new.member_names)
             setRosters((prev) => {
               const next = { ...prev }
               if (clean.length > 0) {
-                next[payload.new.result_id] = clean
+                next[key] = clean
               } else {
-                delete next[payload.new.result_id]
+                delete next[key]
               }
               writeLocalRosters(next)
               return next
             })
           } else if (payload.eventType === 'DELETE' && payload.old?.result_id) {
+            const key = String(payload.old.result_id)
             setRosters((prev) => {
               const next = { ...prev }
-              delete next[payload.old.result_id]
+              delete next[key]
               writeLocalRosters(next)
               return next
             })
@@ -146,76 +148,90 @@ export function useCertificateRosters(enabled = false) {
     }
   }, [enabled])
 
-  const saveRoster = useCallback(
-    async (resultId, names) => {
-      const clean = sanitizeNames(names)
-      if (!resultId || clean.length === 0) return false
+  const saveRoster = useCallback(async (resultId, names) => {
+    const clean = sanitizeNames(names)
+    const idStr = String(resultId || '')
+    if (!idStr || clean.length === 0) {
+      return { ok: false, mode: 'local', error: 'Invalid result ID or empty names.' }
+    }
 
-      // Optimistic local update for zero-latency UI
-      setRosters((prev) => {
-        const next = { ...prev, [resultId]: clean }
-        writeLocalRosters(next)
-        return next
-      })
+    // Optimistic local update for immediate UI feedback
+    setRosters((prev) => {
+      const next = { ...prev, [idStr]: clean }
+      writeLocalRosters(next)
+      return next
+    })
 
-      if (isSupabaseConfigured && supabase && rosterSyncMode !== 'local') {
-        setSavingResultId(resultId)
-        const { error } = await supabase.from(TABLE_NAME).upsert(
+    // Always attempt Supabase persistence when configured (recovers automatically once SQL grants/policies are applied)
+    if (isSupabaseConfigured && supabase) {
+      setSavingResultId(idStr)
+      const { data, error } = await supabase
+        .from(TABLE_NAME)
+        .upsert(
           {
-            result_id: String(resultId),
+            result_id: idStr,
             member_names: clean,
             updated_at: new Date().toISOString(),
           },
           { onConflict: 'result_id' },
         )
-        setSavingResultId(null)
+        .select('result_id, member_names')
+        .single()
+      setSavingResultId(null)
 
-        if (error) {
-          setRosterSyncError(
-            `Saved locally, but Supabase sync failed (${error.message}). Run supabase/certificate_rosters.sql to enable DB save.`,
-          )
-          return false
-        }
-        setRosterSyncError('')
-        return true
+      if (error || !data) {
+        const msg = error?.message || 'Database write did not return saved row.'
+        setRosterSyncMode('local')
+        setRosterSyncError(
+          `Not saved to Supabase (${msg}). Run the GRANT + RLS policies in supabase/certificate_rosters.sql.`,
+        )
+        return { ok: false, mode: 'local', error: msg }
       }
 
-      return true
-    },
-    [rosterSyncMode],
-  )
-
-  const resetRoster = useCallback(
-    async (resultId) => {
-      if (!resultId) return false
-
+      const verifiedNames = sanitizeNames(data.member_names)
       setRosters((prev) => {
-        const next = { ...prev }
-        delete next[resultId]
+        const next = { ...prev, [idStr]: verifiedNames }
         writeLocalRosters(next)
         return next
       })
+      setRosterSyncError('')
+      setRosterSyncMode('realtime')
+      return { ok: true, mode: 'realtime', error: '' }
+    }
 
-      if (isSupabaseConfigured && supabase && rosterSyncMode !== 'local') {
-        setSavingResultId(resultId)
-        const { error } = await supabase
-          .from(TABLE_NAME)
-          .delete()
-          .eq('result_id', String(resultId))
-        setSavingResultId(null)
+    return { ok: true, mode: 'local', error: '' }
+  }, [])
 
-        if (error) {
-          setRosterSyncError(`Reset locally, but Supabase delete failed (${error.message}).`)
-          return false
-        }
-        setRosterSyncError('')
-        return true
+  const resetRoster = useCallback(async (resultId) => {
+    const idStr = String(resultId || '')
+    if (!idStr) return { ok: false, mode: 'local', error: 'Invalid result ID.' }
+
+    setRosters((prev) => {
+      const next = { ...prev }
+      delete next[idStr]
+      writeLocalRosters(next)
+      return next
+    })
+
+    if (isSupabaseConfigured && supabase) {
+      setSavingResultId(idStr)
+      const { error } = await supabase
+        .from(TABLE_NAME)
+        .delete()
+        .eq('result_id', idStr)
+      setSavingResultId(null)
+
+      if (error) {
+        setRosterSyncError(`Supabase reset failed (${error.message}).`)
+        return { ok: false, mode: 'local', error: error.message }
       }
+      setRosterSyncError('')
+      setRosterSyncMode('realtime')
+      return { ok: true, mode: 'realtime', error: '' }
+    }
 
-      return true
-    },
-    [rosterSyncMode],
-  )
+    return { ok: true, mode: 'local', error: '' }
+  }, [])
 
   return {
     rosters,
