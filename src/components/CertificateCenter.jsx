@@ -19,8 +19,12 @@ import {
   Trash2,
   RotateCcw,
   Users,
+  Database,
+  HardDrive,
+  AlertCircle,
 } from 'lucide-react'
 import { DEPARTMENT_MAP, DEPARTMENT_NAMES } from '../data/festivalData'
+import { useCertificateRosters } from '../hooks/useCertificateRosters'
 import {
   splitWinnerNames,
   downloadSingleCertificate,
@@ -29,7 +33,6 @@ import {
 } from '../lib/certificateGenerator'
 import { KasavuDivider } from './KeralaMotifs'
 
-const ROSTER_STORAGE_KEY = 'varnora_2026_certificate_rosters_v1'
 const POSITION_ORDER = { '1st': 1, '2nd': 2, '3rd': 3 }
 const POSITION_WORD = { '1st': 'First Place', '2nd': 'Second Place', '3rd': 'Third Place' }
 
@@ -37,29 +40,6 @@ const POSITION_BADGE = {
   '1st': 'bg-gradient-to-br from-[#f5d278] to-[#b78628] text-[#2c1810] border-[#a57420]',
   '2nd': 'bg-gradient-to-br from-[#e5e7eb] to-[#9ca3af] text-[#1f2937] border-[#9ca3af]',
   '3rd': 'bg-gradient-to-br from-[#f2ba8c] to-[#b45309] text-[#fffbeb] border-[#b45309]',
-}
-
-function readSavedRosters() {
-  try {
-    const raw = window.localStorage.getItem(ROSTER_STORAGE_KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        return parsed
-      }
-    }
-  } catch {
-    // ignore storage errors
-  }
-  return {}
-}
-
-function writeSavedRosters(rosters) {
-  try {
-    window.localStorage.setItem(ROSTER_STORAGE_KEY, JSON.stringify(rosters))
-  } catch {
-    // ignore quota errors
-  }
 }
 
 export default function CertificateCenter({
@@ -75,9 +55,17 @@ export default function CertificateCenter({
   const [positionFilter, setPositionFilter] = useState('all')
   const [query, setQuery] = useState('')
 
-  // Certificate-only participant rosters keyed by result.id (persisted in localStorage only;
-  // never alters the live scoreboard, published results, or Supabase database)
-  const [customRosters, setCustomRosters] = useState(readSavedRosters)
+  // Separate Supabase `certificate_rosters` table sync (with localStorage fallback)
+  // Strictly isolated from `event_results` — never modifies scores or display board names
+  const {
+    rosters: customRosters,
+    rosterSyncMode,
+    rosterSyncError,
+    savingResultId,
+    saveRoster,
+    resetRoster,
+  } = useCertificateRosters(visible)
+
   const [addInputs, setAddInputs] = useState({})
   const [editingTarget, setEditingTarget] = useState(null) // { resultId, index }
   const [draftName, setDraftName] = useState('')
@@ -85,10 +73,6 @@ export default function CertificateCenter({
 
   const [busyKey, setBusyKey] = useState(null)
   const [previewState, setPreviewState] = useState(null) // { url, title, entry }
-
-  useEffect(() => {
-    writeSavedRosters(customRosters)
-  }, [customRosters])
 
   useEffect(() => {
     return () => {
@@ -210,9 +194,10 @@ export default function CertificateCenter({
   if (!visible) return null
 
   // =================================================================
-  // Certificate-Only Member Management (Never mutates main scoreboard)
+  // Certificate-Only Member Management (Saves to separate `certificate_rosters` table;
+  // never mutates `event_results` or main scoreboard)
   // =================================================================
-  const handleAddMembers = (res) => {
+  const handleAddMembers = async (res) => {
     const rawText = (addInputs[res.id] || '').trim()
     if (!rawText) return
 
@@ -224,23 +209,18 @@ export default function CertificateCenter({
 
     if (!newNames.length) return
 
-    setCustomRosters((prev) => {
-      const current =
-        Array.isArray(prev[res.id]) && prev[res.id].length > 0
-          ? prev[res.id]
-          : splitWinnerNames(res.participants)
-      return {
-        ...prev,
-        [res.id]: [...current, ...newNames],
-      }
-    })
+    const current = getMembersForResult(res)
+    const nextList = [...current, ...newNames]
 
     setAddInputs((prev) => ({ ...prev, [res.id]: '' }))
     setTimeout(() => addInputRefs.current[res.id]?.focus(), 20)
+
+    const ok = await saveRoster(res.id, nextList)
+    const dest = rosterSyncMode === 'realtime' && ok ? 'certificate database' : 'browser storage'
     onNotify?.(
       newNames.length === 1
-        ? `Added "${newNames[0]}" for certificate printing only.`
-        : `Added ${newNames.length} names for certificate printing only.`,
+        ? `Saved "${newNames[0]}" to ${dest} (certificate only).`
+        : `Saved ${newNames.length} names to ${dest} (certificate only).`,
     )
   }
 
@@ -249,50 +229,33 @@ export default function CertificateCenter({
     setDraftName(currentName)
   }
 
-  const saveEditMember = (res) => {
+  const saveEditMember = async (res) => {
     if (!editingTarget) return
     const trimmed = draftName.trim()
-    if (trimmed) {
-      setCustomRosters((prev) => {
-        const current =
-          Array.isArray(prev[res.id]) && prev[res.id].length > 0
-            ? [...prev[res.id]]
-            : [...splitWinnerNames(res.participants)]
-        current[editingTarget.index] = trimmed
-        return {
-          ...prev,
-          [res.id]: current,
-        }
-      })
-    }
     setEditingTarget(null)
+    if (!trimmed) return
+
+    const current = [...getMembersForResult(res)]
+    current[editingTarget.index] = trimmed
+    await saveRoster(res.id, current)
   }
 
-  const handleRemoveMember = (res, index) => {
+  const handleRemoveMember = async (res, index) => {
     const current = getMembersForResult(res)
     if (current.length <= 1) {
       onNotify?.('Keep at least one name or click the edit icon to rename it.', 'error')
       return
     }
-    setCustomRosters((prev) => {
-      const nextList = current.filter((_, i) => i !== index)
-      return {
-        ...prev,
-        [res.id]: nextList,
-      }
-    })
+    const nextList = current.filter((_, i) => i !== index)
     if (editingTarget?.resultId === res.id) {
       setEditingTarget(null)
     }
+    await saveRoster(res.id, nextList)
   }
 
-  const handleResetRoster = (resultId) => {
-    setCustomRosters((prev) => {
-      const next = { ...prev }
-      delete next[resultId]
-      return next
-    })
+  const handleResetRoster = async (resultId) => {
     setEditingTarget(null)
+    await resetRoster(resultId)
     onNotify?.('Restored original published name(s) for this result.')
   }
 
@@ -416,6 +379,25 @@ export default function CertificateCenter({
                   </span>
                   <span className="rounded-full border border-[#e7c673]/40 bg-[#f6efe2]/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#f3dfb0]">
                     Certificate Download Only
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider border ${
+                      rosterSyncMode === 'realtime'
+                        ? 'bg-[#059669]/22 border-[#34d399]/40 text-[#a7f3d0]'
+                        : 'bg-[#f59e0b]/20 border-[#fcd34d]/40 text-[#fde68a]'
+                    }`}
+                  >
+                    {rosterSyncMode === 'realtime' ? (
+                      <>
+                        <Database className="h-3 w-3" />
+                        <span>DB Roster Synced</span>
+                      </>
+                    ) : (
+                      <>
+                        <HardDrive className="h-3 w-3" />
+                        <span>Local Roster Mode</span>
+                      </>
+                    )}
                   </span>
                 </div>
                 <p className="mt-0.5 text-xs text-[#e5d5ba]/85 truncate">
@@ -555,9 +537,18 @@ export default function CertificateCenter({
               {eventGroups.length === 1 ? '' : 's'}
             </span>
             <span className="text-[11px] font-medium text-[#7c530e]">
-              Certificate-only edits are saved in this browser and never affect the public scoreboard
+              {rosterSyncMode === 'realtime'
+                ? 'Saved to separate certificate_rosters DB table — synced across devices, never changes main scoreboard'
+                : 'Certificate-only edits never affect the public scoreboard'}
             </span>
           </div>
+
+          {rosterSyncError && (
+            <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#c8963e]/45 bg-[#fef9ec] px-3.5 py-2.5 text-xs font-medium text-[#7c530e]">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#b78628]" />
+              <span>{rosterSyncError}</span>
+            </div>
+          )}
         </div>
 
         {/* Event-Wise Certificate Cards */}
@@ -663,6 +654,13 @@ export default function CertificateCenter({
                             </div>
 
                             <div className="flex flex-wrap items-center gap-1.5">
+                              {savingResultId === rank.id && (
+                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0f5c55]">
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                  Saving…
+                                </span>
+                              )}
+
                               {rank.hasCustomRoster && (
                                 <button
                                   type="button"
